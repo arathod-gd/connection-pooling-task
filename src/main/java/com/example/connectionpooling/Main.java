@@ -90,16 +90,21 @@ public class Main {
     private static void runSleepQuery(DataSource dataSource, boolean sharedConnection) {
         String sql = "SELECT pg_sleep(?)";
 
-        try (Connection connection = dataSource.getConnection()) {
-            if (sharedConnection) {
+        if (sharedConnection) {
+            try {
+                Connection connection = dataSource.getConnection();
                 synchronized (connection) {
                     executeSleepStatement(connection, sql);
                 }
-            } else {
-                executeSleepStatement(connection, sql);
+            } catch (SQLException e) {
+                throw new IllegalStateException("Database query failed", e);
             }
-        } catch (SQLException e) {
-            throw new IllegalStateException("Database query failed", e);
+        } else {
+            try (Connection connection = dataSource.getConnection()) {
+                executeSleepStatement(connection, sql);
+            } catch (SQLException e) {
+                throw new IllegalStateException("Database query failed", e);
+            }
         }
     }
 
